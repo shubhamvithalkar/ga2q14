@@ -1,26 +1,31 @@
 import json
-from http.server import BaseHTTPRequestHandler
 import numpy as np
 
+# Load telemetry data
 with open("telemetry.json") as f:
     DATA = json.load(f)
 
-class handler(BaseHTTPRequestHandler):
 
-    def do_OPTIONS(self):
+def handler(request):
 
-        self.send_response(200)
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
-        self.end_headers()
+    # ✅ Handle CORS preflight
+    if request.method == "OPTIONS":
+
+        return {
+            "statusCode": 200,
+            "headers": {
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Methods": "POST, OPTIONS",
+                "Access-Control-Allow-Headers": "Content-Type",
+            },
+            "body": ""
+        }
 
 
-    def do_POST(self):
+    # ✅ Handle POST request
+    if request.method == "POST":
 
-        length = int(self.headers['Content-Length'])
-
-        body = json.loads(self.rfile.read(length))
+        body = json.loads(request.body)
 
         regions = body["regions"]
 
@@ -47,12 +52,12 @@ class handler(BaseHTTPRequestHandler):
                 "breaches": len([l for l in latencies if l > threshold])
             }
 
-        self.send_response(200)
 
-        self.send_header("Content-Type", "application/json")
-
-        self.send_header("Access-Control-Allow-Origin", "*")
-
-        self.end_headers()
-
-        self.wfile.write(json.dumps(result).encode())
+        return {
+            "statusCode": 200,
+            "headers": {
+                "Access-Control-Allow-Origin": "*",
+                "Content-Type": "application/json"
+            },
+            "body": json.dumps(result)
+        }
